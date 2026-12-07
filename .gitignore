@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 instance/
 *.sqlite3
+node_modules/

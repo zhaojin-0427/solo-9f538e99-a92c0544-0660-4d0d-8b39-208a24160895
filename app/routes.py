@@ -451,6 +451,12 @@ def suggestions():
     )
 
 
+@bp.get("/decay")
+def decay():
+    """余音对照页：录音在浏览器本地分析，服务端只出页面。"""
+    return render_template("decay.html", page="decay", pages=PAGES, page_labels=PAGE_LABELS)
+
+
 @bp.get("/api/pages/<page>")
 def api_page(page):
     if page not in PAGES:

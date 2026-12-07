@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}余音对照 · 软吊 vs 实挂 · 风铃工坊{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>余音对照 · 软吊 vs 实挂</h1>
+  <p class="hint">
+    选一根管，分别载入它的<strong>软吊</strong>与<strong>实挂</strong>单敲录音，在波形上点出敲击时刻。
+    录音只留在本页内存里，不上传服务器；刷新或离开页面即清空。
+    每段限 <strong>30 秒内的 16 位单声道 PCM WAV</strong>。
+  </p>
+  <ol class="hint rule-list">
+    <li>击前 200 ms 的均方根（RMS）为<strong>底噪</strong>；击后首 40 ms 的 RMS ÷ 10 为<strong>衰减线</strong>。</li>
+    <li>缺这两段，或衰减线不高于底噪三倍，提示<strong>重录</strong>，本段不出证据。</li>
+    <li>自敲击起每 20 ms 一窗，<strong>五个连续完整窗</strong> RMS 均低于衰减线，才以首窗起点为余音结束；计时从敲击开始。</li>
+    <li>片尾未证实结束只报<strong>时长下界</strong>：末尾不足五窗的连续低声只算到其起点；末窗仍高则下界算到下一窗起点，末端不足一窗的零头不计。</li>
+    <li>改一段的敲击点会撤下该段证据与总判定，另一段照常回听；可立即重算，也可关闭自动重算、确认新标记后手动算。</li>
+  </ol>
+
+  <div class="verdict-row">
+    <label>实挂至少短
+      <input type="number" id="min-shorten" value="50" min="0" step="1" inputmode="numeric">
+      ms 才算压短
+    </label>
+    <label class="inline">
+      <input type="checkbox" id="auto-recompute" checked> 标记后立即重算
+    </label>
+    <button type="button" id="recompute-all" class="primary">立即重算两段</button>
+    <span id="manual-hint" class="hint" hidden>手动模式：确认新标记后点「立即重算」。</span>
+  </div>
+  <div id="verdict" class="banner warn">总判定挂起：两段证据均未就绪。</div>
+</section>
+
+{% for key, title in [("soft", "软吊（参考悬挂）"), ("hard", "实挂（待核实是否压短）")] %}
+<section class="panel decay-card" id="card-{{ key }}">
+  <h2>{{ title }}</h2>
+  <div class="decay-controls">
+    <input type="file" id="{{ key }}-file" accept=".wav,audio/wav,audio/x-wav">
+    <button type="button" id="{{ key }}-seek-marker" class="small ghost" disabled>跳到敲击点</button>
+    <button type="button" id="{{ key }}-seek-end" class="small ghost" disabled>跳到结束点/下界</button>
+  </div>
+  <canvas id="{{ key }}-canvas" class="wave" height="130"></canvas>
+  <p class="hint">点波形任意位置标定敲击时刻（红线）；绿线为已证实的余音结束，蓝线为时长下界。</p>
+  <audio id="{{ key }}-audio" controls preload="metadata" class="audio"></audio>
+  <div id="{{ key }}-error" class="banner error" hidden></div>
+  <div id="{{ key }}-metrics" class="metrics">
+    <p class="hint">尚未载入录音。限 30 秒内的 16 位单声道 PCM WAV。</p>
+  </div>
+</section>
+{% endfor %}
+
+<section class="panel">
+  <h2>判定口径</h2>
+  <ul class="hint rule-list">
+    <li>两段都证实结束：按两段时长直接比较，实挂短于软吊达到阈值即判<strong>压短</strong>。</li>
+    <li>仅软吊为下界：按下界算实挂仍至少短够阈值，才判压短；否则证据不足，指明补录软吊。</li>
+    <li>仅实挂为下界：下界已不短于软吊实测则判<strong>未压短</strong>；否则证据不足，指明补录实挂。</li>
+    <li>两段都为下界：无法判定，两段都需补录延长（片尾留够五窗低声）。</li>
+  </ul>
+</section>
+
+<script src="{{ url_for('static', filename='js/decay-core.js') }}"></script>
+<script src="{{ url_for('static', filename='js/decay-app.js') }}"></script>
+{% endblock %}
